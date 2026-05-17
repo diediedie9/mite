@@ -26,12 +26,108 @@ raw)
 body)
 	in="$1"
 	out="$2"
-	awk 'BEGIN{inb=0;skip=0} \
-		/<[Bb][Oo][Dd][Yy][^>]*>/{inb=1; sub(/^.*<[Bb][Oo][Dd][Yy][^>]*>/,""); if(length($0))print; next} \
-		/<\/[Bb][Oo][Dd][Yy]>/ {sub(/<\/[Bb][Oo][Dd][Yy]>.*/,""); if(inb&&length($0))print; inb=0; next} \
-		{ if(!inb)next; if($0 ~ /<table class="head">/){skip=1;next} if($0 ~ /<table class="foot">/){skip=1;next} if(skip && $0 ~ /<\/table>/){skip=0;next} if(!skip)print }' "$in" \
-	| perl -0777 -pe 's{<div class="Bd[^"]*\bLi\b[^"]*">\s*<pre>(.*?)</pre>\s*</div>}{my $r=$1;my @l=grep{$_!~/^\s*$/}split/\n/,$r;my $ok=@l&&!grep{$_!~/^\s*&lt;.*&gt;\s*$/}@l;if($ok){$r=~s/&lt;/</g;$r=~s/&gt;/>/g;$r=~s/&quot;/"/g;$r}else{qq{<div class="Bd Li"><pre>$1</pre></div>}}}gse' \
-	> "$out"
+	awk '
+		function lower(s) { return tolower(s) }
+		function decode_html_entities(s) {
+			gsub(/&lt;/, "<", s)
+			gsub(/&gt;/, ">", s)
+			gsub(/&quot;/, "\"", s)
+			gsub(/&amp;/, "&", s)
+			return s
+		}
+		function resetblock() {
+			in_literal_div = 0
+			in_pre = 0
+			lit_n = 0
+			pre_n = 0
+		}
+		function push_litline(s) { lit[++lit_n] = s }
+		function push_preline(s) { pre[++pre_n] = s }
+		function flushblock(    i, line, non_empty, all_htmlish) {
+			non_empty = 0
+			all_htmlish = 1
+			for (i = 1; i <= pre_n; i++) {
+				line = pre[i]
+				if (line ~ /^[[:space:]]*$/) continue
+				non_empty++
+				if (line !~ /^[[:space:]]*&lt;.*&gt;[[:space:]]*$/) all_htmlish = 0
+			}
+			if (non_empty > 0 && all_htmlish) {
+				for (i = 1; i <= pre_n; i++) print decode_html_entities(pre[i])
+			} else {
+				for (i = 1; i <= lit_n; i++) print lit[i]
+			}
+			resetblock()
+		}
+		BEGIN {
+			in_body = 0
+			skip_table = 0
+			resetblock()
+		}
+		{
+			line = $0
+			lc = lower(line)
+
+			if (!in_body) {
+				if (lc ~ /<body[^>]*>/) {
+					in_body = 1
+					sub(/^.*<body[^>]*>/, "", line)
+					if (length(line)) $0 = line
+					else next
+				} else next
+			}
+
+			if (in_body && lc ~ /<\/body>/) {
+				sub(/<\/body>.*/, "", line)
+				if (in_literal_div) {
+					if (length(line)) push_litline(line)
+					flushblock()
+				} else if (length(line)) print line
+				in_body = 0
+				next
+			}
+
+			if (in_literal_div) {
+				push_litline(line)
+				if (!in_pre && lc ~ /<pre>/) {
+					in_pre = 1
+					line_after_pre = line
+					sub(/^.*<pre>/, "", line_after_pre)
+					if (length(line_after_pre)) push_preline(line_after_pre)
+					next
+				}
+				if (in_pre && lc ~ /<\/pre>/) {
+					line_before_pre_end = line
+					sub(/<\/pre>.*/, "", line_before_pre_end)
+					if (length(line_before_pre_end)) push_preline(line_before_pre_end)
+					in_pre = 0
+				} else if (in_pre) push_preline(line)
+				if (lc ~ /<\/div>/) flushblock()
+				next
+			}
+
+			if (lc ~ /<table class="head">/ || lc ~ /<table class="foot">/) {
+				skip_table = 1
+				next
+			}
+			if (skip_table) {
+				if (lc ~ /<\/table>/) skip_table = 0
+				next
+			}
+
+			if (lc ~ /<div class="bd[^"]*li[^"]*">/) {
+				in_literal_div = 1
+				push_litline(line)
+				if (lc ~ /<pre>/) in_pre = 1
+				next
+			}
+
+			print line
+		}
+		END {
+			if (in_literal_div) flushblock()
+		}
+	' "$in" > "$out"
 	;;
 sidebar)
 	out="$1"
