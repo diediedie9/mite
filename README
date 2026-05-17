@@ -3,7 +3,7 @@ mite
 
 mite is a small static site generator which uses mandoc and make. right now you will need gnu make to build it, although very few gnu extensions are used.
 
-to build and serve the example site locally with shinobi and ninja:
+to build and serve the example site locally:
 ```
 make
 make serve
