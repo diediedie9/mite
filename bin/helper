@@ -1,4 +1,4 @@
-#!/bin/mksh
+#!/bin/sh
 set -eu
 #helper script for mite.
 cmd="${1:-}"
