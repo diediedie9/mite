@@ -29,7 +29,7 @@ STATIC_TARGETS = # you should put here any static files you want copied into the
 include $(SRC_DIR)/mk/*
 ```
 
-3. then add some make fragments in `sites/your.site/mk/*.mk`, one for every page you have:
+3. then add some make fragments in `sites/mywebsite/mk/*.mk`, one for every page you have:
 ```
 PAGE := index
 HTML_TARGETS := $(HTML_TARGETS) $(OUT_DIR)/$(PAGE).html # add the page to the list of html targets so make knows to build it.
