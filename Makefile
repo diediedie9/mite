@@ -51,7 +51,7 @@ $(OUT_DIR)/pub/style.css: pub/style.css
 
 $(OUT_DIR)/mandoc.css: pub/mandoc.css
 	@mkdir -p "$(dir $@)"
-	@if [ -f "$(SRC_DIR)/mandoc.css" ]; then cp "$(SRC_DIR)/mandoc.css" "$@"; else cp pub/mandoc.css "$@"; fi
+	@if [ -f "$(SRC_DIR)/_mite/mandoc.css" ]; then cp "$(SRC_DIR)/_mite/mandoc.css" "$@"; else cp pub/mandoc.css "$@"; fi
 
 serve: build
 	$(HELPER) serve "$(OUT_DIR)" "$(PORT)"
