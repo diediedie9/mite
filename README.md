@@ -9,6 +9,12 @@ make
 make serve
 ```
 
+powered by mite
+---------------
+these sites use mite (if you make one, let me know!)
+
+- [shrub.industries](https://shrub.industries)
+
 how to
 ------
 
